@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devine le dessin</title>
+<meta name="claude:search" content="Jeu de dessin en français pour le temps des Fêtes, dans le style de Pictionary ou Fais-moi un dessin. La personne qui dessine choisit un billet facile, moyen ou difficile offert par un lutin peintre, puis le gratte comme un billet de loterie pour voir son mot secret. Après chaque tour, elle dit si le mot était trop facile, amusant ou trop dur, et les mots suivants s'ajustent. Fond rouge, neige et billet à gratter. Drawing word generator, party game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--red:#c8172f;--deep:#9c0d22;--ink:#2b1115;--pine:#0c4b3a;--snow:#fff;--gold:#ffc93c;--fun:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(circle,#fff 0 2.5px,#fff0 3px) 0 0/90px 110px,radial-gradient(circle,#ffffffb0 0 1.6px,#fff0 2px) 40px 60px/70px 85px,var(--red)}
+#app{min-height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,4vw) 0;color:#fff}
+h1{margin:0;font:400 clamp(26px,6vw,40px)/1.05 var(--fun)}
+h2{margin:0;font:400 clamp(26px,6vw,38px)/1.1 var(--fun);text-wrap:balance}
+p{margin:0}
+button{font:800 17px/1.2 Nunito,system-ui,sans-serif;color:inherit;border:0;cursor:pointer;min-height:48px;border-radius:16px;padding:10px 18px;touch-action:manipulation}
+button:focus-visible,label:has(:focus-visible){outline:4px solid #1764d8;outline-offset:3px}
+#opt{background:var(--deep);color:#fff}
+.big{font:400 26px/1.1 var(--fun);background:var(--pine);color:#fff;min-height:64px;width:100%;box-shadow:0 6px 0 #062c22}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #062c22}
+.big:disabled{opacity:.6;cursor:default}
+.soft{background:#f7dfe1;width:100%}
+.link{background:none;text-decoration:underline;width:100%}
+main{flex:1;display:flex;flex-direction:column}
+#scene{flex:1;display:grid;place-items:center;padding:4px 16px 0;color:#fff;text-align:center}
+#scene>*{width:100%}
+#scene svg.art{display:block;margin:auto;width:min(100%,520px,max(190px,(100vh - 345px)/1.255));width:min(100%,520px,max(190px,(100svh - 345px)/1.255));height:auto;overflow:visible}
+#elf{width:min(84%,360px,40vh)!important;width:min(84%,360px,40svh)!important}
+#tix{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:560px;margin:-8px auto 14px}
+.tix{position:relative;color:var(--ink);background:linear-gradient(135deg,#ffe89a,var(--c) 40%);padding:18px 8px 14px;border-radius:14px;box-shadow:0 7px 0 var(--deep);display:grid;justify-items:center;gap:10px;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .5s}
+.tix:nth-child(1){transform:rotate(-4deg)}.tix:nth-child(2){transform:translateY(8px)}.tix:nth-child(3){transform:rotate(4deg)}
+.tix b{font:400 clamp(20px,5.6vw,28px)/1 var(--fun)}
+.tix i{width:100%;height:clamp(50px,10svh,90px);border-radius:10px;background:linear-gradient(120deg,#b9c0c8,#eef1f4 30%,#a8b0b9 60%,#dfe4e8);display:grid;place-items:center;font:400 34px/1 var(--fun);color:#8f0c20}
+.tix span{font-size:14px;line-height:1.2}
+.pick .tix{opacity:.35}.pick .tix.on{opacity:1;transform:translateY(-26px) scale(1.12);z-index:1}
+#panel{position:relative;background:var(--snow);padding:18px max(16px,5vw) 26px;margin-top:44px}
+#panel::before{content:"";position:absolute;inset:-34px 0 auto;height:35px;background:var(--snow);border-radius:50% 50% 0 0/100% 100% 0 0;z-index:-1}
+#app{position:relative;z-index:0}
+#panel>div{max-width:520px;margin:auto;display:grid;gap:12px}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+legend{padding:0 0 8px;font-weight:800}
+fieldset label{position:relative;display:grid;place-items:center;min-height:52px;border-radius:16px;background:#f7dfe1;font-weight:800;cursor:pointer;text-align:center}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+fieldset label:has(:checked){background:var(--gold);box-shadow:inset 0 0 0 3px var(--ink)}
+#note{min-height:1.45em;text-align:center}
+#card{position:relative;isolation:isolate;background:linear-gradient(135deg,#ffe89a,#ffc93c 35%,#f3a916 60%,#ffdc6e);color:var(--ink);padding:26px 26px 20px;max-width:560px;margin:14px auto;width:100%;display:grid;justify-items:center;gap:12px;
+ --h:radial-gradient(circle at 0 50%,#0000 7px,#000 7.5px) 0 0/51% 22px repeat-y,radial-gradient(circle at 100% 50%,#0000 7px,#000 7.5px) 100% 0/51% 22px repeat-y;-webkit-mask:var(--h);mask:var(--h)}
+#deco{position:absolute;inset:0 0 auto;width:100%;height:150px;z-index:-1}
+#tt{font:400 clamp(34px,9.5vw,54px)/1 var(--fun);color:var(--deep);-webkit-text-stroke:8px #fff;paint-order:stroke fill}
+#zone{position:relative;width:100%;min-height:clamp(150px,27svh,210px);background:#fff;border-radius:18px;display:grid;place-items:center;padding:12px;box-shadow:0 0 0 5px var(--red);overflow:hidden}
+#foil{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;transition:opacity .4s}
+#foil.off{opacity:0;pointer-events:none}
+#coin{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px;border-radius:50%;background:#e0a21b;border:4px double #7a4d05;color:#5a3703;font:400 18px/46px var(--fun);text-align:center;pointer-events:none}
+#timer{display:grid;gap:8px;width:100%;justify-items:center}
+#num{font-size:14px;font-weight:800}
+#word{font:400 clamp(36px,10.5vw,64px)/1.05 var(--fun);text-wrap:balance;overflow-wrap:break-word;max-width:100%}
+.tag{background:var(--pine);color:#fff;border-radius:99px;padding:4px 16px;font-weight:800}
+#time{font:400 34px/1.1 var(--fun);text-align:center;font-variant-numeric:tabular-nums}
+#bar{width:100%;height:14px;border-radius:9px;background:#fff;overflow:hidden}
+#bar i{display:block;height:100%;background:var(--pine)}
+.late #bar i{background:var(--red)}.late #time{color:var(--deep)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#avis{display:grid;gap:18px;padding-block:18px;max-width:640px;margin:auto}
+#avis strong{display:block;font:400 clamp(34px,9vw,56px)/1.05 var(--fun)}
+#faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#faces button{background:#fff;color:var(--ink);padding:14px 6px;border-radius:22px;box-shadow:0 7px 0 var(--deep)}
+#faces svg{display:block;width:min(100%,110px);margin:0 auto 8px}
+dialog{border:0;border-radius:24px;padding:22px;width:min(480px,calc(100vw - 32px));max-height:86vh;color:var(--ink);background:#fff}
+dialog::backdrop{background:#3d0510c0}
+dialog>div{display:grid;gap:18px}
+#clock{grid-template-columns:repeat(4,minmax(0,1fr))}
+#log{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto}
+#log li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #f0cdd1}
+#log span{color:#7c3b45;text-align:right}
+.eye{transform-box:view-box}
+.pick .eye{animation:e .35s linear infinite}.eye.a{transform-origin:178px 102px}.eye.b{transform-origin:222px 102px}
+@keyframes e{to{transform:rotate(360deg)}}
+#brush{transform-box:view-box;transform-origin:292px 180px}
+.conf{position:fixed;z-index:9;width:11px;height:16px;pointer-events:none}
+@media(min-width:900px){main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}header{position:absolute;inset:0 0 auto;z-index:1}#elf{width:min(80%,460px,52vh)!important}#scene{padding-top:64px}
+ #panel{margin:0;display:grid;align-content:center;padding:40px 5vw}#panel>div{width:100%}#panel::before{inset:0 auto 0 -60px;height:auto;width:61px;border-radius:100% 0 0 100%/50% 0 0 50%}#app{overflow:clip}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>Devine le dessin</h1><button id="opt">Options</button></header>
+<main>
+<section id="scene">
+ <div data-p="roue" id="home">
+ <svg class="art" id="elf" viewBox="50 -20 300 226" role="img" aria-label="Un lutin peintre avec son pinceau et sa palette">
+  <path d="M120 206C122 166 156 154 200 154 244 154 278 166 280 206Z" fill="#12694f"/><path d="M236 158C264 166 279 180 280 206H232C240 190 241 174 236 158Z" fill="#0c4b3a"/>
+  <path d="M150 162L166 184 182 168 200 190 218 168 234 184 250 162C236 150 164 150 150 162Z" fill="#fff"/><circle cx="200" cy="198" r="6" fill="#ffc93c"/>
+  <path d="M146 96C124 72 100 72 92 78 98 104 124 122 148 118ZM254 96C276 72 300 72 308 78 302 104 276 122 252 118Z" fill="#f6c39c"/><path d="M142 100C128 86 114 82 104 84 112 100 126 110 144 112ZM258 100C272 86 286 82 296 84 288 100 274 110 256 112Z" fill="#e39a78"/>
+  <path d="M144 84C144 40 256 40 256 84 258 132 230 164 200 164 170 164 142 132 144 84Z" fill="#fbd3b0"/><path d="M240 58C254 66 256 76 256 84 258 132 230 164 200 164 232 146 246 108 240 58Z" fill="#f0b58e"/>
+  <path d="M142 70C150 20 188 -14 236 -12 270 -10 290 12 296 40 276 26 262 24 250 28 258 42 260 56 258 70Z" fill="#1a8261"/><path d="M250 28C258 42 260 56 258 70H226C236 44 232 18 212 -8 262 -20 290 12 296 40 276 26 262 24 250 28Z" fill="#0c4b3a"/>
+  <circle cx="297" cy="46" r="14" fill="#ffc93c"/><rect x="132" y="56" width="136" height="24" rx="12" fill="#fff"/><path d="M226 80C236 74 238 64 236 56H256A12 12 0 0 1 256 80Z" fill="#dfe8ee"/>
+  <circle cx="178" cy="102" r="14" fill="#fff"/><circle cx="222" cy="102" r="14" fill="#fff"/><circle class="eye a" cx="182" cy="106" r="6.5" fill="#2b1115"/><circle class="eye b" cx="226" cy="106" r="6.5" fill="#2b1115"/>
+  <circle cx="162" cy="126" r="10" fill="#ff8f8f"/><circle cx="238" cy="126" r="10" fill="#f47c7c"/><circle cx="200" cy="118" r="9" fill="#f08a6c"/>
+  <path d="M174 132Q200 144 226 132 222 156 200 156 178 156 174 132Z" fill="#7a1a26"/><path d="M186 148Q200 138 214 148 208 156 200 156 192 156 186 148Z" fill="#ff7d9c"/><path d="M180 135Q200 143 220 135L218 141Q200 147 182 141Z" fill="#fff"/>
+  <path d="M150 112q8-8 14 0t12 2" fill="none" stroke="#2a9ad6" stroke-width="6" stroke-linecap="round"/>
+  <path d="M64 162C58 128 92 106 124 116 152 126 152 150 138 156 126 160 132 172 126 182 114 202 70 196 64 162Z" fill="#c98545"/><path d="M64 162C70 186 108 192 128 176 122 202 70 198 64 162Z" fill="#96592f"/>
+  <circle cx="84" cy="146" r="9" fill="#c8172f"/><circle cx="106" cy="131" r="9" fill="#ffc93c"/><circle cx="129" cy="137" r="8" fill="#2a9ad6"/><circle cx="87" cy="169" r="8" fill="#fff"/><ellipse cx="112" cy="162" rx="15" ry="13" fill="#fff"/><ellipse cx="112" cy="164" rx="12" ry="9" fill="#dfe8ee"/>
+  <g id="brush"><path d="M287 188L309 84 317 86 297 190Z" fill="#ffc93c"/><path d="M306 90L311 68 325 71 320 93Z" fill="#cfd6dc"/><path d="M310 70C304 48 318 40 326 24 338 42 336 58 326 73Z" fill="#6b3a22"/><path d="M308 56C310 44 320 38 326 24 336 38 336 48 334 58 326 50 318 64 308 56Z" fill="#ff7d9c"/><ellipse cx="294" cy="168" rx="18" ry="16" fill="#fff"/><ellipse cx="297" cy="172" rx="13" ry="10" fill="#dfe8ee"/></g>
+ </svg><div id="tix"></div></div>
+ <div data-p="cadeau mot" hidden><div id="card">
+  <svg id="deco" viewBox="0 0 560 150" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+  <b id="tt">Billet des Fêtes</b><span class="tag" id="theme"></span>
+  <div id="zone"><div id="word"></div><canvas id="foil" aria-hidden="true"></canvas><i id="coin" hidden>1 $</i></div>
+  <div id="timer" hidden><div id="time" role="timer"></div><div id="bar"><i></i></div></div>
+  <span id="num"></span></div></div>
+ <div data-p="avis" id="avis" hidden><p>Le mot était<strong id="was"></strong></p><div id="faces"></div></div>
+</section>
+<section id="panel">
+ <div data-p="roue"><h2>Choisis ton billet!</h2><p>Un seul mot se cache en dessous. Gratte, dessine, pis fais deviner la gang.</p><p id="note" role="status"></p></div>
+ <div data-p="cadeau" hidden><h2>Gratte ton billet!</h2><p>Garde l’écran pour toi. Y a pas de matante qui regarde par-dessus ton épaule?</p><button class="big" id="open">Tout gratter d’un coup</button><button class="link" id="swap">Choisir un autre billet</button></div>
+ <div data-p="mot" hidden><button class="big" id="start">Je commence à dessiner</button><button class="big" id="yes">Ils l’ont deviné!</button><div class="two"><button class="soft" id="hide">Cacher le mot</button><button class="soft" id="skip">Changer de mot</button><button class="soft" id="no">Pas deviné</button></div></div>
+ <div data-p="avis" hidden><h2>Pis, c’était comment?</h2><p>Ta réponse ajuste la difficulté des prochains mots de ce niveau.</p><button class="link" id="back">Revenir au mot</button></div>
+</section>
+</main></div>
+<dialog id="dlg" aria-labelledby="dt"><div>
+ <h2 id="dt">Options</h2>
+ <fieldset id="clock"><legend>Temps pour dessiner</legend></fieldset>
+ <button class="soft" id="snd"></button>
+ <div><strong id="lt"></strong><ul id="log"></ul></div>
+ <button class="soft" id="reset">Remettre tous les mots en jeu</button>
+ <button class="big" id="close">Fermer</button>
+</div></dialog>
+<script src="mots.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='devine-le-dessin-1';
+const NIV=[['Facile',2],['Moyen',5],['Difficile',8]], TEMPS=[[0,'Sans'],[60,'1 min'],[90,'1½ min'],[120,'2 min']];
+const BIL=[['#ffc93c','Pour se réchauffer'],['#8fd3f4','Pour la gang'],['#ff9db0','Pour les braves']];
+const AVIS={facile:'Trop facile',fun:'Ben le fun',dur:'Trop dur'};
+const TH=Object.keys(MOTS);
+// Les thèmes ne sont pas montrés : ils servent à varier les mots. Chaque mot a une note de 1 (très facile) à 9 (très dur).
+const ALL=TH.flatMap((t,ti)=>MOTS[t].flatMap((l,i)=>l.split(',').map(m=>({m:m.trim(),t:ti,g:i+1}))));
+const BY=new Map(ALL.map(w=>[w.m,w]));
+const fresh=()=>({niv:0,cible:NIV.map(n=>n[1]),poids:TH.map(()=>1),vus:[],log:[],phase:'roue',mot:null,fin:0,cache:false,temps:90,son:true,note:''});
+let S=fresh(), busy=false, rang=false, ac, tick=0;
+const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+// Mots jamais vus, assez proches de la difficulté visée pour ce niveau.
+const pool=n=>{const v=new Set(S.vus),c=S.cible[n];return ALL.filter(w=>!v.has(w.m)&&Math.abs(w.g-c)<=1.6)};
+const draw=(list,wt)=>{let s=list.reduce((a,x)=>a+wt(x),0)*Math.random();for(const x of list)if((s-=wt(x))<0)return x;return list.at(-1)};
+function beep(f,d,type='square',v=.05,at=0){if(!S.son)return;try{ac??=new (window.AudioContext||webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}}
+const tune=n=>n.forEach((f,i)=>beep(f,.25,'triangle',.12,i*.12));
+
+function pick(n){
+ if(busy||S.phase!=='roue')return;S.niv=n;
+ const p=pool(n),c=S.cible[n];
+ if(!p.length){const ids=new Set(ALL.filter(w=>Math.abs(w.g-c)<=1.6).map(w=>w.m));S.vus=S.vus.filter(m=>!ids.has(m));S.note='Les billets sont remplis. Choisis!';save();render();return}
+ const t=draw([...new Set(p.map(w=>w.t))],i=>S.poids[i]),w=draw(p.filter(x=>x.t===t),x=>Math.exp(-((x.g-c)**2)));
+ // Le mot sort de la poche dès maintenant : même une page rechargée ne le redonnera pas.
+ Object.assign(S,{mot:w.m,phase:'cadeau',cache:false,fin:0,note:''});S.vus.push(w.m);save();
+ busy=true;$('home').classList.add('pick');$('t'+n).classList.add('on');$('note').textContent='Tiens ta tuque!';
+ for(let i=0;i<8;i++)beep(300+i*70,.07,'square',.04,i*.09);
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(!calm)$('brush').animate([0,16,-24,14,-20,10,-8,0].map(d=>({transform:`rotate(${d}deg)`})),900);
+ setTimeout(()=>{busy=false;render()},calm?0:950)}
+
+// Billet à gratter : on suit les cases grattées, et à 55 % le reste s'enlève tout seul.
+const COLS=14,ROWS=6;let done=new Set(),prev=null;
+function foil(){
+ const c=$('foil'),W=c.clientWidth,H=c.clientHeight,d=Math.min(3,devicePixelRatio||1);if(!W)return;
+ done=new Set();prev=null;c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);
+ const g=x.createLinearGradient(0,0,W,H);['#b9c0c8','#eef1f4','#a8b0b9','#dfe4e8','#9fa8b2'].forEach((k,i)=>g.addColorStop(i/4,k));x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.strokeStyle='#ffffffb0';x.lineWidth=2;x.lineCap='round';
+ for(let i=0,py=22;py<H+20;py+=42,i++)for(let px=i%2?46:20;px<W+20;px+=52){x.beginPath();for(let k=0;k<3;k++){const a=k*Math.PI/3,u=9*Math.cos(a),v=9*Math.sin(a);x.moveTo(px-u,py-v);x.lineTo(px+u,py+v)}x.stroke()}
+ x.fillStyle='#8f0c20';x.textAlign='center';x.textBaseline='middle';x.font=`${Math.min(46,W/7.5)}px "Lilita One",system-ui,sans-serif`;x.fillText('Gratte ici!',W/2,H/2)}
+function scratch(e){
+ if(S.phase!=='cadeau'||busy)return;
+ const c=$('foil'),b=c.getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top,R=25,x=c.getContext('2d'),p=prev||[X,Y];
+ x.globalCompositeOperation='destination-out';x.lineCap='round';x.lineWidth=R*2;x.beginPath();x.moveTo(...p);x.lineTo(X+.1,Y);x.stroke();
+ const n=Math.ceil(Math.hypot(X-p[0],Y-p[1])/10)||1;
+ for(let i=0;i<=n;i++){const u=p[0]+(X-p[0])*i/n,v=p[1]+(Y-p[1])*i/n;
+  for(let k=0;k<COLS*ROWS;k++)if(Math.hypot((k%COLS+.5)*b.width/COLS-u,((k/COLS|0)+.5)*b.height/ROWS-v)<R)done.add(k)}
+ if(!prev||Math.hypot(X-p[0],Y-p[1])>6)beep(1800+Math.random()*1400,.05,'sawtooth',.012);
+ prev=[X,Y];$('coin').hidden=false;$('coin').style.transform=`translate(${X}px,${Y}px) rotate(${X}deg)`;
+ if(done.size>COLS*ROWS*.55)show()}
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const b=$('card').getBoundingClientRect();
+ for(let i=0;i<36;i++){const e=document.createElement('i'),x=(Math.random()-.5)*innerWidth*.9;e.className='conf';e.style.cssText=`left:${b.left+b.width/2}px;top:${b.top+b.height/2}px;background:${['#fff','#ffc93c','#0c4b3a','#ff7d9c','#8fd3f4'][i%5]}`;document.body.append(e);
+  e.animate([{transform:'none'},{transform:`translate(${x*.7}px,${-90-Math.random()*200}px) rotate(300deg)`,offset:.35,easing:'ease-in'},{transform:`translate(${x}px,${innerHeight*.6}px) rotate(900deg)`,opacity:0}],{duration:1500+Math.random()*900,easing:'ease-out'}).onfinish=()=>e.remove()}}
+function show(){
+ if(S.phase!=='cadeau'||busy)return;$('foil').classList.add('off');$('coin').hidden=true;tune([784,988,1175,1568]);confetti();
+ S.phase='mot';save();render()}
+
+function rate(r){
+ const w=BY.get(S.mot),n=S.niv,b=NIV[n][1],lim=x=>Math.max(b-1.5,Math.min(b+1.5,x)),old=S.cible[n];
+ if(r==='facile')S.cible[n]=lim(old+.5);
+ if(r==='dur')S.cible[n]=lim(old-.5);
+ if(r==='fun'){S.cible[n]=lim(old+(w.g-old)*.2);S.poids[w.t]=Math.min(2,S.poids[w.t]+.25)}
+ const same=S.cible[n]===old;
+ S.note=r==='fun'?'Super! On en garde d’autres du même genre.':r==='facile'?(same&&n<2?'Niveau au maximum : essaie le suivant!':same?'Tu as déjà les mots les plus durs!':'C’est noté : on va corser ça!'):(same&&n>0?'Niveau au minimum : essaie le précédent!':same?'Tu as déjà les mots les plus faciles!':'C’est noté : on y va plus mollo!');
+ S.log.unshift({m:S.mot,ok:S.ok,r});next()}
+function next(){S.phase='roue';S.mot=null;S.fin=0;save();render();$('t'+S.niv).focus({preventScroll:true})}
+
+function render(){
+ clearInterval(tick);const ph=S.phase;
+ document.querySelectorAll('[data-p]').forEach(e=>e.hidden=!e.dataset.p.split(' ').includes(ph));
+ const w=S.mot&&BY.get(S.mot);
+ if(ph==='roue'){$('home').classList.remove('pick');NIV.forEach((_,n)=>{const e=!pool(n).length;$('t'+n).classList.remove('on');$('t'+n).lastChild.textContent=e?'Vide! Touche pour remplir':BIL[n][1]});
+  $('note').textContent=S.note||`${ALL.length-S.vus.length} mots dans la poche du père Noël.`}
+ if(ph==='cadeau'||ph==='mot'){$('theme').textContent=NIV[S.niv][0];$('num').textContent=`Billet nº ${String(S.vus.length).padStart(3,'0')} de ${ALL.length}`;$('timer').hidden=true;$('card').classList.remove('late');$('foil').classList.toggle('off',ph==='mot')}
+ // La pellicule couvre la case avant que le mot y soit écrit.
+ if(ph==='cadeau'){$('coin').hidden=true;$('word').textContent=w.m;foil()}
+ if(ph==='mot'){const on=S.fin>0;$('word').textContent=S.cache?'Mot caché':w.m;$('hide').textContent=S.cache?'Voir le mot':'Cacher le mot';
+  $('start').hidden=on;$('skip').hidden=on;$('yes').hidden=$('no').hidden=!on;$('timer').hidden=!(on&&S.duree);
+  if(on&&S.duree){rang=Date.now()>=S.fin;clock();tick=setInterval(clock,250)}}
+ if(ph==='avis')$('was').textContent=w.m;
+}
+function clock(){const l=Math.max(0,Math.ceil((S.fin-Date.now())/1000));
+ $('time').textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'C’est fini, lâche ton crayon!';
+ $('bar').firstChild.style.width=l/S.duree*100+'%';$('card').classList.toggle('late',l<=10);
+ if(!l){clearInterval(tick);if(!rang){rang=true;tune([392,330,262]);try{navigator.vibrate?.(400)}catch{}}}}
+
+const radios=(id,name,list,on,cb)=>{$(id).insertAdjacentHTML('beforeend',list.map(([v,l])=>`<label><input type="radio" id="${name}${v}" name="${name}" value="${v}"${v===on?' checked':''}>${l}</label>`).join(''));$(id).onchange=e=>cb(+e.target.value)};
+const face=(eyes,mouth,c)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${c}"/><g fill="none" stroke="#2b1115" stroke-width="6" stroke-linecap="round"><path d="${eyes}"/><path d="${mouth}"/></g></svg>`;
+const FACES={facile:face('M24 44Q32 50 40 44M60 44Q68 50 76 44','M38 70H62','#8fd3f4'),fun:face('M24 44Q32 32 40 44M60 44Q68 32 76 44','M26 60Q50 88 74 60Z','#ffc93c'),dur:face('M25 35L39 49M39 35L25 49M61 35L75 49M75 35L61 49','M28 72Q36 62 43 72T58 72T73 70','#ffb3c1')};
+
+let armed=false;
+function options(){armed=false;$('reset').textContent='Remettre tous les mots en jeu';$('snd').textContent=S.son?'Couper le son':'Activer le son';
+ // Le mot en cours n'apparaît pas dans la liste.
+ $('lt').textContent=S.log.length?`Mots joués : ${S.log.length}, devinés : ${S.log.filter(x=>x.ok).length}`:'Aucun mot joué pour le moment';
+ $('log').replaceChildren(...S.log.map(x=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');b.textContent=x.m;s.textContent=`${x.ok?'Deviné':'Pas deviné'}, ${AVIS[x.r].toLowerCase()}`;li.append(b,s);return li}))}
+
+function start(d){
+ const old=read()||d?.S;if(old)S={...fresh(),...old};
+ S.vus=S.vus.filter(m=>BY.has(m));if(S.phase!=='roue'&&!BY.has(S.mot))S.phase='roue';
+ $('tix').innerHTML=NIV.map((n,i)=>`<button class="tix" id="t${i}" style="--c:${BIL[i][0]}"><b>${n[0]}</b><i>?</i><span></span></button>`).join('');NIV.forEach((_,i)=>$('t'+i).onclick=()=>pick(i));
+ radios('clock','tps',TEMPS,S.temps,v=>{S.temps=v;save()});
+ $('faces').innerHTML=Object.keys(AVIS).map(k=>`<button id="r-${k}">${FACES[k]}${AVIS[k]}</button>`).join('');
+ Object.keys(AVIS).forEach(k=>$('r-'+k).onclick=()=>rate(k));
+ $('open').onclick=show;
+ const f=$('foil');let down=false;f.onpointerdown=e=>{down=true;prev=null;f.setPointerCapture(e.pointerId);scratch(e)};f.onpointermove=e=>down&&scratch(e);f.onpointerup=f.onpointercancel=()=>{down=false;prev=null;$('coin').hidden=true};
+ const redo=()=>{if(S.phase==='cadeau'&&!done.size)foil()};document.fonts?.load('40px "Lilita One"').then(redo,()=>{});
+ let fw=0;const ro=new ResizeObserver(()=>{if(S.phase==='cadeau'&&f.clientWidth!==fw)foil();fw=f.clientWidth});ro.observe(f);
+ $('deco').innerHTML=[[70,56,46,'#c8172f'],[486,48,52,'#0c4b3a'],[150,132,26,'#fff'],[420,134,28,'#fff'],[280,10,30,'#c8172f']].map(([x,y,l,c])=>Array.from({length:12},(_,i)=>{const a=i*Math.PI/6,u=Math.cos(a),v=Math.sin(a);return `<path d="M${x+u*l*.35} ${y+v*l*.35}L${x+u*l*(i%2?.75:1)} ${y+v*l*(i%2?.75:1)}" stroke="${c}" stroke-width="5" stroke-linecap="round" opacity=".75"/>`}).join('')).join('');
+ // Billet pas encore gratté : le mot retourne dans la poche.
+ $('swap').onclick=()=>{if(!done.size)S.vus=S.vus.filter(m=>m!==S.mot);S.note='';next()};
+ $('start').onclick=()=>{S.duree=S.temps;S.fin=Date.now()+S.duree*1000;save();render()};
+ $('hide').onclick=()=>{S.cache=!S.cache;save();render()};
+ $('skip').onclick=()=>{S.note='Pas grave! Prends un autre billet.';next()};
+ $('yes').onclick=()=>{S.ok=true;S.phase='avis';save();tune([523,659,784,1047]);render()};
+ $('no').onclick=()=>{S.ok=false;S.phase='avis';save();render()};
+ $('back').onclick=()=>{S.phase='mot';save();render()};
+ $('opt').onclick=()=>{if(busy)return;options();$('dlg').showModal()};$('close').onclick=()=>$('dlg').close();
+ $('snd').onclick=()=>{S.son=!S.son;save();options()};
+ $('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Tout effacer? Touche encore pour confirmer';return}
+  S={...fresh(),temps:S.temps,son:S.son,niv:S.niv,note:'La poche du père Noël est pleine!'};save();$('dlg').close();render()};
+ render()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
