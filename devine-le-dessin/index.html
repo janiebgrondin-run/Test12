@@ -117,10 +117,10 @@ dialog>div{display:grid;gap:18px}
  <div data-p="avis" id="avis" hidden><p>Le mot était<strong id="was"></strong></p><div id="faces"></div></div>
 </section>
 <section id="panel">
- <div data-p="roue"><h2>Choisis ton billet!</h2><p>Un seul mot se cache en dessous. Gratte, dessine, pis fais deviner la gang.</p><p id="note" role="status"></p></div>
- <div data-p="cadeau" hidden><h2>Gratte ton billet!</h2><p>Garde l’écran pour toi. Y a pas de matante qui regarde par-dessus ton épaule?</p><button class="big" id="open">Tout gratter d’un coup</button><button class="link" id="swap">Choisir un autre billet</button></div>
- <div data-p="mot" hidden><button class="big" id="start">Je commence à dessiner</button><button class="big" id="yes">Ils l’ont deviné!</button><div class="two"><button class="soft" id="hide">Cacher le mot</button><button class="soft" id="skip">Changer de mot</button><button class="soft" id="no">Pas deviné</button></div></div>
- <div data-p="avis" hidden><h2>Pis, c’était comment?</h2><p>Ta réponse ajuste la difficulté des prochains mots de ce niveau.</p><button class="link" id="back">Revenir au mot</button></div>
+ <div data-p="roue"><h2>Choisis ton billet!</h2><p>Un seul mot se cache en dessous. Gratte, dessine et fais deviner ta famille.</p><p id="note" role="status"></p></div>
+ <div data-p="cadeau" hidden><h2>Gratte ton billet!</h2><p>Garde l’écran pour toi. Personne ne regarde par-dessus ton épaule?</p><button class="big" id="open">Tout gratter d’un coup</button><button class="link" id="swap">Choisir un autre billet</button></div>
+ <div data-p="mot" hidden><button class="big" id="start">Je commence à dessiner</button><button class="big" id="yes">Mot deviné!</button><div class="two"><button class="soft" id="hide">Cacher le mot</button><button class="soft" id="skip">Changer de mot</button><button class="soft" id="no">Pas deviné</button></div></div>
+ <div data-p="avis" hidden><h2>Comment as-tu trouvé ce mot?</h2><p>Ta réponse ajuste la difficulté des prochains mots de ce niveau.</p><button class="link" id="back">Revenir au mot</button></div>
 </section>
 </main></div>
 <dialog id="dlg" aria-labelledby="dt"><div>
@@ -136,8 +136,8 @@ dialog>div{display:grid;gap:18px}
 {
 const $=i=>document.getElementById(i), KEY='devine-le-dessin-1';
 const NIV=[['Facile',2],['Moyen',5],['Difficile',8]], TEMPS=[[0,'Sans'],[60,'1 min'],[90,'1½ min'],[120,'2 min']];
-const BIL=[['#ffc93c','Pour se réchauffer'],['#8fd3f4','Pour la gang'],['#ff9db0','Pour les braves']];
-const AVIS={facile:'Trop facile',fun:'Ben le fun',dur:'Trop dur'};
+const BIL=[['#ffc93c','Pour se réchauffer'],['#8fd3f4','Pour la famille'],['#ff9db0','Pour les braves']];
+const AVIS={facile:'Trop facile',fun:'Amusant',dur:'Trop dur'};
 const TH=Object.keys(MOTS);
 // Les thèmes ne sont pas montrés : ils servent à varier les mots. Chaque mot a une note de 1 (très facile) à 9 (très dur).
 const ALL=TH.flatMap((t,ti)=>MOTS[t].flatMap((l,i)=>l.split(',').map(m=>({m:m.trim(),t:ti,g:i+1}))));
@@ -160,7 +160,7 @@ function pick(n){
  const t=draw([...new Set(p.map(w=>w.t))],i=>S.poids[i]),w=draw(p.filter(x=>x.t===t),x=>Math.exp(-((x.g-c)**2)));
  // Le mot sort de la poche dès maintenant : même une page rechargée ne le redonnera pas.
  Object.assign(S,{mot:w.m,phase:'cadeau',cache:false,fin:0,note:''});S.vus.push(w.m);save();
- busy=true;$('home').classList.add('pick');$('t'+n).classList.add('on');$('note').textContent='Tiens ta tuque!';
+ busy=true;$('home').classList.add('pick');$('t'+n).classList.add('on');$('note').textContent='Bonne chance!';
  for(let i=0;i<8;i++)beep(300+i*70,.07,'square',.04,i*.09);
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(!calm)$('brush').animate([0,16,-24,14,-20,10,-8,0].map(d=>({transform:`rotate(${d}deg)`})),900);
@@ -200,7 +200,7 @@ function rate(r){
  if(r==='dur')S.cible[n]=lim(old-.5);
  if(r==='fun'){S.cible[n]=lim(old+(w.g-old)*.2);S.poids[w.t]=Math.min(2,S.poids[w.t]+.25)}
  const same=S.cible[n]===old;
- S.note=r==='fun'?'Super! On en garde d’autres du même genre.':r==='facile'?(same&&n<2?'Niveau au maximum : essaie le suivant!':same?'Tu as déjà les mots les plus durs!':'C’est noté : on va corser ça!'):(same&&n>0?'Niveau au minimum : essaie le précédent!':same?'Tu as déjà les mots les plus faciles!':'C’est noté : on y va plus mollo!');
+ S.note=r==='fun'?'Super! On en garde d’autres du même genre.':r==='facile'?(same&&n<2?'Niveau au maximum : essaie le suivant!':same?'Tu as déjà les mots les plus durs!':'C’est noté : les prochains seront plus corsés!'):(same&&n>0?'Niveau au minimum : essaie le précédent!':same?'Tu as déjà les mots les plus faciles!':'C’est noté : les prochains seront plus doux!');
  S.log.unshift({m:S.mot,ok:S.ok,r});next()}
 function next(){S.phase='roue';S.mot=null;S.fin=0;save();render();$('t'+S.niv).focus({preventScroll:true})}
 
@@ -219,7 +219,7 @@ function render(){
  if(ph==='avis')$('was').textContent=w.m;
 }
 function clock(){const l=Math.max(0,Math.ceil((S.fin-Date.now())/1000));
- $('time').textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'C’est fini, lâche ton crayon!';
+ $('time').textContent=l?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:'C’est fini, dépose ton crayon!';
  $('bar').firstChild.style.width=l/S.duree*100+'%';$('card').classList.toggle('late',l<=10);
  if(!l){clearInterval(tick);if(!rang){rang=true;tune([392,330,262]);try{navigator.vibrate?.(400)}catch{}}}}
 

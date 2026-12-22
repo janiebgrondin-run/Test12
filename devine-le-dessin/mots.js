@@ -50,15 +50,15 @@ const MOTS={
 'Stade olympique,rocher Percé,aurores boréales,coupe Stanley,érablière',
 'dépanneur,nid-de-poule,cônes orange,montagnes Rocheuses,vélo dans le Vieux-Québec',
 'chasse-galerie,draveur,temps des sucres,ruée vers l\'or,fête du déménagement',
-'il fait frette,bilingue,attache ta tuque,fuseau horaire,Révolution tranquille'],
+'froid de canard,bilingue,attache ta tuque,fuseau horaire,Révolution tranquille'],
 'Personnages':[
 'bébé,roi,clown,sorcière,fantôme',
 'pirate,princesse,robot,pompier,fée',
 'sirène,vampire,cowboy,médecin,superhéros',
 'astronaute,magicien,ninja,chevalier,coiffeur',
 'dentiste,momie,plombier,chef d\'orchestre,peintre',
-'mononcle qui danse,grand-papa qui ronfle,détective,ballerine,arbitre',
-'influenceuse,vétérinaire,somnambule,garde du corps,matante qui donne des becs',
+'oncle qui danse,grand-papa qui ronfle,détective,ballerine,arbitre',
+'influenceuse,vétérinaire,somnambule,garde du corps,tante qui donne des becs',
 'hypnotiseur,agent double,belle-mère,ventriloque,archéologue',
 'ami imaginaire,mauvais perdant,philosophe,optimiste,sosie'],
 'Actions':[
@@ -77,7 +77,7 @@ const MOTS={
 'brosse à dents,horloge,escalier,ciseaux,bain',
 'réfrigérateur,sofa,miroir,oreiller,toilette',
 'laveuse,télécommande,casse-tête,cintre,tondeuse',
-'détecteur de fumée,machine à coudre,mousse de sofa,ouvre-boîte,tiroir plein de cossins',
+'détecteur de fumée,machine à coudre,mousse de sofa,ouvre-boîte,tiroir qui déborde',
 'panne d\'électricité,bas orphelin,mot de passe,rallonge électrique,chaise berçante',
 'chicane de famille,Wi-Fi qui plante,grand ménage,hypothèque,voisin bruyant',
 'courant d\'air,intimité,facture salée,rénovations sans fin,chez-soi']
